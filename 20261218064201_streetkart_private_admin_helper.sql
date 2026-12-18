@@ -1,0 +1,12 @@
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+alter function public.is_admin() set schema private;
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated;
+drop policy "Users can read own profile" on public.profiles;
+create policy "Users can read own profile" on public.profiles for select to authenticated using (id = (select auth.uid()) or private.is_admin());
+drop policy "Anyone can read approved shops" on public.shops;
+create policy "Anyone can read approved shops" on public.shops for select to anon, authenticated using (status = 'approved' or owner_id = (select auth.uid()) or private.is_admin());
+drop policy "Admins can manage shops" on public.shops;
+create policy "Admins can manage shops" on public.shops for all to authenticated using (private.is_admin()) with check (private.is_admin());
